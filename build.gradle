@@ -10,6 +10,8 @@ archivesBaseName  = 'phobot'
 version = "$rootProject.mc_version-$rootProject.project_version"
 group = 'me.earth.phobot'
 
+def lombokVersion = '1.18.34'
+
 sourceSets {
 	fabric
 	neoforge
@@ -140,11 +142,11 @@ dependencies {
 	compileOnly 'org.jetbrains:annotations:24.0.1'
 	compileOnly group: 'org.ow2.asm', name: 'asm-tree', version: '9.5'
 
-	compileOnly 'org.projectlombok:lombok:1.18.26'
-	annotationProcessor 'org.projectlombok:lombok:1.18.26'
+	compileOnly "org.projectlombok:lombok:$lombokVersion"
+	annotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
-	testCompileOnly 'org.projectlombok:lombok:1.18.26'
-	testAnnotationProcessor 'org.projectlombok:lombok:1.18.26'
+	testCompileOnly "org.projectlombok:lombok:$lombokVersion"
+	testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
 
 	testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.2'
 	testImplementation "me.earth.pingbypass:pb-api:$rootProject.pb_version:test-fixtures"
