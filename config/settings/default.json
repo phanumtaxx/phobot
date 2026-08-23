@@ -280,7 +280,7 @@
     "Prediction": 4
   },
   "Speed": {
-    "Enabled": false
+    "Enabled": true
   },
   "Speedmine": {
     "Enabled": true,
