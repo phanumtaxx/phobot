@@ -44,5 +44,6 @@ public class Phobot {
     private final TaskService taskService;
     private final MovementService movementService;
     private final WorldVersionService worldVersionService;
+    private final DecisionTraceService decisionTraceService;
 
 }

@@ -143,7 +143,7 @@ public class Chasing extends Behaviour {
                 });
             }
 
-            log.info("We are unsafe, attempting to get to a hole.");
+            trace("Unsafe; attempting to get to a hole. health=" + EntityUtil.getHealth(player) + ", highestDamage=" + phobot.getDamageService().getHighestDamage());
             gotoHoles(player, holeStream);
             return;
         }
@@ -153,16 +153,16 @@ public class Chasing extends Behaviour {
                 return;
             }
 
-            log.info("No goal, chasing " + target.getScoreboardName());
+            trace("No goal; chasing " + target.getScoreboardName() + ", safe=" + weAreSafe + ", enemySafe=" + enemyIsSafe);
             chase(player, target, level, weAreSafe, enemyIsSafe);
         } else {
             // we already have a goal, lets check if we need to get in a safe hole quick, or if there is a better goal now
             if (goal.hole.getDistanceSqr(target) > DISTANCE_SQ) { // Oh, no! the target is running away, we got to find a new hole closer to them
-                log.info("Target moved away from previous goal, chasing: " + target.getScoreboardName());
+                trace("Target moved away from previous goal; chasing " + target.getScoreboardName());
                 chase(player, target, level, weAreSafe, enemyIsSafe);
             } else if (goal.hole.getDistanceSqr(target) < goal.hole.getDistanceSqr(player) && distanceToEnemySq <= DISTANCE_SQ) {
                 // the enemy is actually closer to the hole than we are, this is dangerous!
-                log.info("Target is closer to goal than us: " + target.getScoreboardName());
+                trace("Target is closer to goal than us; recalculating chase goal for " + target.getScoreboardName());
                 chase(player, target, level, weAreSafe, enemyIsSafe);
             }
         }
@@ -177,6 +177,7 @@ public class Chasing extends Behaviour {
             return;
         }
 
+        trace("Considering " + list.size() + " chase hole candidates for " + target.getScoreboardName());
         var future = gotoHoles(player, list.stream());
         if (future != null) {
             future.whenComplete((r,t) -> {
@@ -196,7 +197,7 @@ public class Chasing extends Behaviour {
     private void targetSomeoneElse(Entity target) {
         bot.getTargeting().setTarget(null); // TODO: set to other target
         bot.getTargeting().getInvalidTargets().put(target.getId(), TimeUtil.getMillis());
-        log.info("Failed to chase " + target.getScoreboardName() + ", targeting someone else instead.");
+        trace("Failed to chase " + target.getScoreboardName() + "; temporarily invalidating target");
     }
 
     private @Nullable CompletableFuture<CancellableSearch.Result<Hole>> gotoHoles(Player player, Stream<Hole> holeStream) {
@@ -213,6 +214,7 @@ public class Chasing extends Behaviour {
                     });
 
             search.getFuture().thenAccept(result -> {
+                trace("Selected chase hole at " + result.key().getCenter() + " for target id " + id);
                 var holeReference = new Goal(result.key(), id);
                 this.goal = holeReference;
                 mc.submit(() -> {
@@ -257,6 +259,10 @@ public class Chasing extends Behaviour {
 
             enemySurrounded = surrounded;
         }
+    }
+
+    private void trace(String message) {
+        phobot.getDecisionTraceService().traceBot(message);
     }
 
     private record Goal(Hole hole, int id) { }

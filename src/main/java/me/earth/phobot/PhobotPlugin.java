@@ -67,6 +67,7 @@ public class PhobotPlugin extends AbstractUnloadablePlugin {
 
     private Phobot initalizePhobot(PingBypass pingBypass, ExecutorService executor, PluginUnloadingService unloadingService) {
         WorldVersionService worldVersionService = subscribe(unloadingService, new WorldVersionService());
+        DecisionTraceService decisionTraceService = new DecisionTraceService(pingBypass);
 
         Holes holes = new Holes(pingBypass, executor);
         unloadingService.registerModule(holes);
@@ -93,7 +94,7 @@ public class PhobotPlugin extends AbstractUnloadablePlugin {
 
         TaskService taskService = subscribe(unloadingService, new TaskService(pingBypass.getMinecraft()));
         Pathfinder pathfinder = subscribe(unloadingService,
-                new Pathfinder(pingBypass, unloadingService.getEventBus(), navigationMeshManager, executor, taskService, pathfinding));
+                new Pathfinder(pingBypass, unloadingService.getEventBus(), navigationMeshManager, executor, taskService, pathfinding, decisionTraceService));
 
         subscribe(unloadingService, new TickPredictionService(pingBypass.getMinecraft()));
         LocalPlayerPositionService localPlayerPositionService = subscribe(unloadingService, new LocalPlayerPositionService(pingBypass.getMinecraft()));
@@ -117,7 +118,7 @@ public class PhobotPlugin extends AbstractUnloadablePlugin {
                 holeManager, lagbackService, localPlayerPositionService, attackService,
                 invincibilityFrameService, damageService, blockPlacer, antiCheat, motionUpdateService,
                 blockUpdateService, blockDestructionService, serverService, totemPopService, inventoryService, threadSafeLevelService,
-                taskService, movementService, worldVersionService);
+                taskService, movementService, worldVersionService, decisionTraceService);
     }
 
     private void registerCommands(PingBypass pingBypass, Phobot phobot, PluginUnloadingService unloadingService) {
@@ -132,6 +133,7 @@ public class PhobotPlugin extends AbstractUnloadablePlugin {
         unloadingService.registerModule(new Packets(pingBypass));
         unloadingService.registerModule(new Reach(pingBypass));
         unloadingService.registerModule(new Debug(phobot));
+        unloadingService.registerModule(new DecisionTrace(phobot));
         unloadingService.registerModule(new NoInterp(pingBypass));
         unloadingService.registerModule(new AccountSpoof(pingBypass));
         unloadingService.registerModule(new LoggerModule(pingBypass));

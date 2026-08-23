@@ -13,6 +13,7 @@ import me.earth.phobot.pathfinder.movement.MovementPathfinder;
 import me.earth.phobot.pathfinder.render.AlgorithmRenderer;
 import me.earth.phobot.pathfinder.render.AlgorithmRendererManager;
 import me.earth.phobot.pathfinder.util.*;
+import me.earth.phobot.services.DecisionTraceService;
 import me.earth.phobot.services.TaskService;
 import me.earth.pingbypass.PingBypass;
 import me.earth.pingbypass.api.event.api.EventBus;
@@ -40,10 +41,11 @@ public class Pathfinder extends MovementPathfinder {
     private final ExecutorService executorService;
     private final Pathfinding configuration;
     private final TaskService taskService;
+    private final DecisionTraceService decisionTraceService;
     private final PingBypass pingBypass;
     private final EventBus eventBus;
 
-    public Pathfinder(PingBypass pingBypass, EventBus eventBus, NavigationMeshManager navigationMeshManager, ExecutorService executorService, TaskService taskService, Pathfinding configuration) {
+    public Pathfinder(PingBypass pingBypass, EventBus eventBus, NavigationMeshManager navigationMeshManager, ExecutorService executorService, TaskService taskService, Pathfinding configuration, DecisionTraceService decisionTraceService) {
         super(pingBypass);
         this.eventBus = eventBus;
         this.executorService = executorService;
@@ -53,6 +55,7 @@ public class Pathfinder extends MovementPathfinder {
         this.levelBoundTaskManager.getListeners().forEach(this::listen);
         this.navigationMeshManager = navigationMeshManager;
         this.taskService = taskService;
+        this.decisionTraceService = decisionTraceService;
         this.pingBypass = pingBypass;
     }
 
@@ -75,6 +78,7 @@ public class Pathfinder extends MovementPathfinder {
         Optional<MeshNode> start = navigationMeshManager.getStartNode(player);
         if (start.isEmpty()) {
             future = new CancellableFuture<>(Cancellation.UNCANCELLABLE);
+            decisionTraceService.tracePath("No start node for player " + player.getScoreboardName() + " while pathing to " + goal.asBlockPos());
             future.completeExceptionally(new IllegalStateException("Could not find start mesh node"));
         } else {
             future = findPath(start.get(), goal, render);
@@ -93,10 +97,18 @@ public class Pathfinder extends MovementPathfinder {
      */
     public CancellableFuture<Algorithm.@NotNull Result<MeshNode>> findPath(MeshNode start, MeshNode goal, boolean render) {
         CancellableFuture<Algorithm.Result<MeshNode>> future;
+        decisionTraceService.tracePath("Starting A* from " + start.asBlockPos() + " to " + goal.asBlockPos() + " with timeout " + DEFAULT_TIME_OUT + "ms");
         var algorithm = new PooledAStar<>(start, goal, navigationMeshManager.getPooling());
         future = CancellationTaskUtil.runWithTimeOut(algorithm, taskService, DEFAULT_TIME_OUT, executorService);
         future = FutureUtil.notNull(future);
         levelBoundTaskManager.addFuture(future);
+        future.whenComplete((result, throwable) -> {
+            if (throwable != null) {
+                decisionTraceService.tracePath("A* failed from " + start.asBlockPos() + " to " + goal.asBlockPos() + ": " + throwable.getClass().getSimpleName());
+            } else if (result != null) {
+                decisionTraceService.tracePath("A* found " + result.getPath().size() + " nodes from " + start.asBlockPos() + " to " + goal.asBlockPos());
+            }
+        });
         if (render) {
             AlgorithmRenderer<MeshNode> renderer = new AlgorithmRenderer<>(algorithm);
             algorithmRendererManager.add(renderer);

@@ -65,6 +65,7 @@ public class BreakCalculation {
     public boolean attack(Entity crystal) {
         if (module.breakTimer().passed(crystalBreakDelay)) {
             // TODO: ROTATE
+            phobot.getDecisionTraceService().traceCombat("Attacking crystal #" + crystal.getId() + " at " + crystal.blockPosition());
             phobot.getAttackService().attack(player, crystal);
             module.breakTimer().reset();
             attacked = true;

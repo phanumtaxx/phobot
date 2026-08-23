@@ -1,7 +1,6 @@
 package me.earth.phobot.bot.behaviours;
 
 import lombok.Getter;
-import lombok.Setter;
 import me.earth.phobot.bot.Bot;
 import me.earth.phobot.modules.combat.KillAura;
 import me.earth.phobot.util.ResetUtil;
@@ -24,7 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * Finds targets for our bot.
  */
 @Getter
-@Setter
 public class Targeting extends Behaviour {
     private final Map<Integer, Long> invalidTargets = new ConcurrentHashMap<>();
     private Entity target;
@@ -46,13 +44,18 @@ public class Targeting extends Behaviour {
 
         Entity lastTarget = target;
         if (isInvalid(lastTarget)) {
-            target = null;
+            if (lastTarget != null) {
+                phobot.getDecisionTraceService().traceBot("Dropping invalid target " + describe(lastTarget));
+            }
+
+            setTarget(null);
         } else {
             return;
         }
 
         findNextTarget(player, level);
         if (target == null && !invalidTargets.isEmpty()) {
+            phobot.getDecisionTraceService().traceBot("No valid targets after filtering; clearing temporary invalid target cache");
             invalidTargets.clear();
             findNextTarget(player, level);
         }
@@ -60,19 +63,26 @@ public class Targeting extends Behaviour {
 
     private void findNextTarget(Player player, Level level) {
         Entity target = bot.getModules().getAutoCrystal().getTarget();
+        String source = "AutoCrystal";
         if (isInvalid(target)) {
             KillAura.Target killAuraTarget = bot.getModules().getKillAura().getTarget();
             if (killAuraTarget != null && !isInvalid(killAuraTarget.entity())) {
                 target = killAuraTarget.entity();
+                source = "KillAura";
             } else {
                 target = findTarget(player, level, true);
+                source = "enemy-list";
                 if (target == null) {
                     target = findTarget(player, level, false);
+                    source = "nearest-player";
                 }
             }
         }
 
-        this.target = target;
+        setTarget(target);
+        if (target != null) {
+            phobot.getDecisionTraceService().traceBot("Selected target " + describe(target) + " via " + source);
+        }
     }
 
     private @Nullable Entity findTarget(Player localPlayer, Level level, boolean enemy) {
@@ -94,6 +104,14 @@ public class Targeting extends Behaviour {
         return result;
     }
 
+    public void setTarget(@Nullable Entity target) {
+        Entity previous = this.target;
+        this.target = target;
+        if (previous != target) {
+            phobot.getDecisionTraceService().traceBot("Target changed from " + describe(previous) + " to " + describe(target));
+        }
+    }
+
     public boolean isInvalid(@Nullable Entity target) {
         return target == null
                 || EntityUtil.isDeadOrRemoved(target)
@@ -101,6 +119,10 @@ public class Targeting extends Behaviour {
                 || !(target instanceof RemotePlayer || target instanceof FakePlayer)
                 || pingBypass.getFriendManager().contains(target.getUUID())
                 || target.getY() > bot.getSpawnHeight().getValue() + 10.0/* some leniency if they jump*/;
+    }
+
+    private String describe(@Nullable Entity entity) {
+        return entity == null ? "none" : entity.getScoreboardName() + "#" + entity.getId();
     }
 
 }

@@ -59,6 +59,7 @@ public class Escape extends Behaviour {
 
                             InventoryContext.SwitchResult switchResult = context.switchTo(Items.CHORUS_FRUIT, flags);
                             if (switchResult != null) {
+                                trace("Using chorus fruit to escape trap");
                                 gameMode.useItem(player, switchResult.hand());
                             }
 
@@ -78,8 +79,10 @@ public class Escape extends Behaviour {
                             float previousAbsorptionAmount = localPlayer.getAbsorptionAmount();
                             if (absorptionAmount == 4.0f && previousAbsorptionAmount < absorptionAmount) { // normal Golden Apple
                                 finishedGapple = true;
+                                trace("Detected finished golden apple while trapped");
                             } else if (absorptionAmount == 16.0f) { // Enchanted Golden Apple
                                 finishedGapple = true;
+                                trace("Detected finished enchanted golden apple while trapped");
                             } // sadly no way to detect normal apple on top of enchanted one I think
                         }
                     }
@@ -96,6 +99,7 @@ public class Escape extends Behaviour {
             return;
         }
 
+        boolean wasTrapped = trapped;
         Optional<MeshNode> meshNode = phobot.getNavigationMeshManager().getStartNode(player);
         // TODO: not sure if this covers all cases yet. What if we are inside a block, with a block above us? We would be relly trapped with a MeshNode far away.
         //  this is mostly a problem of .getNavigationMeshManager().getStartNode. We need to be able to reach that node.
@@ -113,6 +117,10 @@ public class Escape extends Behaviour {
         } else {
             finishedGapple = finishedGapple || player.getAbsorptionAmount() >= 16.0f;
         }
+
+        if (wasTrapped != trapped) {
+            trace("Trap state changed to " + trapped + ", startNode=" + meshNode.map(node -> node.asBlockPos().toString()).orElse("none"));
+        }
     }
 
     public boolean isTrapped(@Nullable MeshNode targetNode) {
@@ -126,6 +134,10 @@ public class Escape extends Behaviour {
         // check how many MeshNodes there are around us
         recurseUntilSizeOfMapReaches(targetNode, nodes, amountOfNodesNeededToBeNotTrapped);
         return nodes.size() < amountOfNodesNeededToBeNotTrapped;
+    }
+
+    private void trace(String message) {
+        phobot.getDecisionTraceService().traceBot(message);
     }
 
     private boolean recurseUntilSizeOfMapReaches(MeshNode current, Set<MeshNode> visited, int size) {

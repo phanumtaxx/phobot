@@ -258,8 +258,10 @@ public class Calculation extends BreakCalculation implements Runnable {
     }
 
     private void place(CrystalPosition crystalPosition) {
+        phobot.getDecisionTraceService().traceCombat("Selecting crystal position " + describe(crystalPosition));
         CrystalPlacingAction action = module.placer().placeAction(player, level, crystalPosition, module.packetRotations().getValue().shouldUsePackets(module.surroundService()));
         if (action != null) {
+            phobot.getDecisionTraceService().traceCombat("Crystal action executed=" + action.isExecuted() + ", successful=" + action.isSuccessful() + ", failedRotations=" + action.isFailedDueToRotations());
             placed = true;
             if (!crystalPosition.isObsidian() && action.isFailedDueToRotations() && action.isExecuted() && !action.isSuccessful()) {
                 if (rotationActionCalculation) {
@@ -268,7 +270,19 @@ public class Calculation extends BreakCalculation implements Runnable {
                     module.rotationAction(action);
                 }
             }
+        } else {
+            phobot.getDecisionTraceService().traceCombat("No crystal action created for " + describe(crystalPosition));
         }
+    }
+
+    private String describe(CrystalPosition crystalPosition) {
+        return crystalPosition + " damage=" + crystalPosition.getDamage()
+                + ", selfDamage=" + crystalPosition.getSelfDamage()
+                + ", ratio=" + crystalPosition.getRatio(module.balance().getValue())
+                + ", targetId=" + crystalPosition.getTargetId()
+                + ", obby=" + crystalPosition.isObsidian()
+                + ", blockedByCrystal=" + crystalPosition.isBlockedByCrystal()
+                + ", killing=" + crystalPosition.isKilling();
     }
 
     protected float getSelfPlaceDamage(BlockPos pos, Level level) {
