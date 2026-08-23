@@ -31,6 +31,11 @@ repositories {
 		url = "https://maven.wagyourtail.xyz/releases"
 	}
 
+	maven {
+		name = 'DevAuth'
+		url = 'https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1'
+	}
+
 	/*maven {
         name 'local'
         url project.rootDir.toURI().toURL().toString() + '/libs'
@@ -126,6 +131,7 @@ dependencies {
 	}
 
 	runClientFabric "me.earth.pingbypass:pb-api:$rootProject.pb_version:fabric-dev"
+	runClientFabric "me.djtheredstoner:DevAuth-fabric:$rootProject.devauth_version"
 	//runClientLexForge "me.earth.pingbypass:pb-api:$rootProject.pb_version:lexforge-dev"
 	runClientNeoForge "me.earth.pingbypass:pb-api:$rootProject.pb_version:neoforge-dev"
 
@@ -156,6 +162,11 @@ dependencies {
 afterEvaluate {
 	fabricRunClient {
 		standardInput = System.in
+		systemProperties['devauth.enabled'] = rootProject.property('devauth.enabled')
+		if (rootProject.hasProperty('devauth.account')) {
+			systemProperties['devauth.account'] = rootProject.property('devauth.account')
+		}
+
 		if (rootProject.property('hmc.lwjgl').toBoolean()) {
 			jvmArgs += ["-javaagent:${configurations.lwjglAgent.files.iterator().next()}"]
 			systemProperties['joml.nounsafe'] = 'true'
