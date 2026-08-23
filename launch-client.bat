@@ -13,11 +13,13 @@ if defined JAVA_HOME (
     set "PATH=%JAVA_HOME%\bin;%PATH%"
 )
 
+set "DEVAUTH_ACCOUNT=main"
 if not "%~1"=="" (
-    call "%~dp0gradlew.bat" "-Pdevauth.enabled=true" "-Pdevauth.account=%~1" fabricRunClient --console=plain
-) else (
-    call "%~dp0gradlew.bat" "-Pdevauth.enabled=true" fabricRunClient --console=plain
+    set "DEVAUTH_ACCOUNT=%~1"
 )
+
+echo Launching Phobot with DevAuth account "%DEVAUTH_ACCOUNT%".
+call "%~dp0gradlew.bat" "-Pdevauth.enabled=true" "-Pdevauth.account=%DEVAUTH_ACCOUNT%" fabricRunClient --console=plain
 
 set "EXIT_CODE=%ERRORLEVEL%"
 echo.
