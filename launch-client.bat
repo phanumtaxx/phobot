@@ -18,4 +18,9 @@ if not "%~1"=="" (
 ) else (
     call "%~dp0gradlew.bat" "-Pdevauth.enabled=true" fabricRunClient --console=plain
 )
-exit /b %ERRORLEVEL%
+
+set "EXIT_CODE=%ERRORLEVEL%"
+echo.
+echo Minecraft client exited with code %EXIT_CODE%.
+pause
+exit /b %EXIT_CODE%
